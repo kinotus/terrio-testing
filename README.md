@@ -1,8 +1,10 @@
 # Terrio Helsinki testing
 
-This workspace uses [terrio](https://github.com/opengeos/terrio) 0.7.0 in a
-local Python virtual environment. The examples use Helsinki's public WMS,
-WMTS, WFS, and WCS services and need an internet connection.
+This workspace uses [terrio](https://github.com/opengeos/terrio) from its
+`main` branch, pinned in `requirements.txt` to commit `00d3339439b1`
+(version 0.9.0), in a local Python virtual environment. The examples use
+Helsinki's public WMS, WMTS, WFS, and WCS services and need an internet
+connection.
 
 ## Run the examples
 
@@ -26,11 +28,21 @@ rerun. Use `--output-dir` to choose another folder. In VS Code, select
 environment is not already selected.
 
 To recreate the environment using this machine's Python 3.10 installation
-(terrio requires Python 3.10 or newer):
+(terrio requires Python 3.10 or newer), install Git, Rust 1.90 or newer, and
+the Visual C++ build tools first. The pinned Git dependency builds terrio
+from source, which can take several minutes:
 
 ```powershell
 py -3.10 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r .\requirements.txt
+```
+
+To update an existing environment, or after replacing the commit in
+`requirements.txt` with a newer upstream revision, force a reinstall even if
+the upstream package version has not changed:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install --force-reinstall -r .\requirements.txt
 ```
 
 The installed command-line tool can inspect the resulting files:
@@ -55,9 +67,8 @@ GeoPackage use EPSG:3879. The original WMTS PNG does not contain
 georeferencing; the example derives it from the service's `ETRS-GK25` tile
 matrix and preserves the image's color bands in the GeoTIFF.
 
-Terrio 0.7.0 lists WFS as a native driver, but does not list WMS or WMTS
-drivers. The map examples make ordinary HTTP requests and then use terrio to
-read the returned images; they are not testing native WMS/WMTS drivers.
+The map examples make ordinary HTTP requests and then use terrio to read the
+returned images; they are not testing native WMS/WMTS drivers.
 The WCS example likewise requests a GeoTIFF over HTTP and uses terrio to read
 the DEM; triangulation and PLY export use NumPy and Python, not a terrio mesh API.
 
@@ -111,8 +122,9 @@ explicitly assign **EPSG:3879** to the mesh layer. Alternatively, open
 `output\helsinki_wcs_mesh_ply.qgz`, which assigns it for you. The mesh vertex
 elevations appear as a scalar dataset. Use a 3D map view to view the surface
 in perspective; loading the layer initially shows a 2D plan view.
-Terrio 0.7.0 can also read the PLY vertices with `terrio.read_points`, but
-reports no CRS for this file; retain EPSG:3879 separately.
+In an earlier test, terrio 0.7.0 could also read the PLY vertices with
+`terrio.read_points`, but reported no CRS for this file; retain EPSG:3879
+separately.
 
 The offline tests cover pixel-center coordinates, triangle winding, nodata
 holes, PLY indexing, request parameters, and the full-resolution mesh counts.
@@ -182,6 +194,9 @@ both commands. QGIS may color each mesh using its own elevation range; set a
 common range on all four layers for consistent colors across tile boundaries.
 
 ### WFS compatibility notes
+
+These observations were made with terrio 0.7.0 and have not necessarily
+been verified against the pinned revision:
 
 - The native driver rejected the `Kaupunginosajako` layer's GML geometry in
   our test. The example uses the service's GeoJSON response for that layer.

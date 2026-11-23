@@ -1,0 +1,5 @@
+{
+  "servers": {
+    "terrio": { "command": "terrio", "args": ["mcp"] }
+  }
+}

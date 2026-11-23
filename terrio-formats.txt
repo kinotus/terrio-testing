@@ -1,0 +1,65 @@
+Name             Kind       Mode  Description                         Extensions
+GTiff            raster     rw    GeoTIFF                             tif, tiff
+COG              raster     rw    Cloud Optimized GeoTIFF             tif, tiff
+AAIGrid          raster     rw    Esri ASCII Grid                     asc
+AIG              raster     rw    Esri Binary Grid                    adf
+EHdr             raster     rw    Esri .hdr Labelled (BIL, FLT)       bil, flt
+GRASSASCIIGrid   raster     rw    GRASS ASCII Raster                  
+GSBG             raster     rw    Surfer Grid                         grd
+PCRaster         raster     rw    PCRaster                            map
+SAGA             raster     rw    SAGA GIS Binary Grid                sdat, sgrd
+RST              raster     rw    Idrisi / TerrSet Raster             rst, rdc
+ERS              raster     rw    ER Mapper                           ers
+ENVI             raster     rw    ENVI Labelled Raster                envi, hdr, dat, bsq, bip
+HFA              raster     r-    ERDAS Imagine                       img
+GPKG             raster     rw    GeoPackage Tiles                    gpkg
+JP2              raster     rw    JPEG 2000                           jp2, j2k
+PNG              raster     rw    PNG with World File                 png
+JPEG             raster     rw    JPEG with World File                jpg, jpeg
+WEBP             raster     rw    WebP with World File                webp
+XYZ              raster     rw    XYZ ASCII Grid                      xyz
+Zarr             raster     rw    Zarr v2/v3                          zarr
+DTED             raster     rw    DTED Elevation                      dt0, dt1, dt2
+SRTMHGT          raster     rw    SRTMHGT File Format                 hgt
+netCDF           raster     rw    Network Common Data Format          nc, nc4, cdf
+HDF5             raster     r-    Hierarchical Data Format Release 5  h5, hdf5, he5
+GRIB             raster     rw    GRIdded Binary (.grb, .grb2)        grb, grb2, grib, grib2
+VRT              raster     rw    Virtual Raster                      vrt
+GTI              raster     r-    GDAL Raster Tile Index              gti
+STACIT           raster     r-    Spatio-Temporal Asset Catalog Items 
+STACTA           raster     r-    Spatio-Temporal Asset Catalog Tiled Assets 
+MBTiles          raster     rw    MBTiles                             mbtiles
+PMTiles          raster     rw    ProtoMap Tiles                      pmtiles
+GeoJSON          vector     rw    GeoJSON                             geojson, json
+GeoJSONSeq       vector     rw    GeoJSON text sequences              geojsonl, geojsons, geojsonseq
+TopoJSON         vector     rw    TopoJSON                            topojson
+CityJSON         vector     rw    CityJSON 3D city models             city.json, cityjson
+CityGML          vector     rw    CityGML 3D city models              citygml
+ESRIJSON         vector     r-    ESRIJSON                            json
+GPKG             vector     rw    GeoPackage                          gpkg
+Parquet          vector     rw    GeoParquet                          parquet, geoparquet
+FlatGeobuf       vector     rw    FlatGeobuf                          fgb
+ESRI Shapefile   vector     rw    Esri Shapefile                      shp
+KML              vector     rw    Keyhole Markup Language             kml
+KMZ              vector     rw    Zipped KML                          kmz
+GML              vector     rw    Geography Markup Language           gml
+WFS              vector     r-    OGC Web Feature Service             
+OAPIF            vector     r-    OGC API Features                    
+GPX              vector     rw    GPS Exchange Format                 gpx
+DXF              vector     rw    AutoCAD DXF                         dxf
+DWG              vector     rw    AutoCAD DWG                         dwg
+MapInfo File     vector     rw    MapInfo TAB and Interchange Format  mif, tab
+OSM              vector     r-    OpenStreetMap PBF and XML           pbf, osm
+ESRIPBF          vector     r-    ArcGIS feature-service protocol buffers pbf
+HECRAS           vector     r-    HEC-RAS geometry and plan HDF5      
+CSV              vector     rw    Comma Separated Value               csv, tsv
+XLSX             vector     rw    MS Office Open XML spreadsheet      xlsx, xlsm
+MBTiles          vector     rw    MBTiles                             mbtiles
+PMTiles          vector     rw    ProtoMap Tiles                      pmtiles
+MVT              vector     rw    Mapbox Vector Tiles                 mvt
+LAS              pointcloud rw    ASPRS LAS 1.0 to 1.4                las
+LAZ              pointcloud rw    LASzip-compressed LAS               laz
+COPC             pointcloud rw    Cloud Optimized Point Cloud         copc.laz
+EPT              pointcloud rw    Entwine Point Tile                  json
+PLY              pointcloud rw    Polygon File Format                 ply
+E57              pointcloud rw    ASTM E57 3D imaging data            e57
