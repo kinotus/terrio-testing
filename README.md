@@ -193,6 +193,213 @@ overwriting it. For a custom output folder, pass the same `--output-dir` to
 both commands. QGIS may color each mesh using its own elevation range; set a
 common range on all four layers for consistent colors across tile boundaries.
 
+### LAS/LAZ point cloud report
+
+This offline test reads local LAS or LAZ files with terrio and writes a
+text, JSON, or GeoJSON report describing each cloud:
+
+```powershell
+.\.venv\Scripts\python.exe .\point_cloud_info.py
+.\.venv\Scripts\python.exe .\point_cloud_info.py --format json
+.\.venv\Scripts\python.exe .\point_cloud_info.py .\data\laz\rgb_670494d.laz --output .\output\report.json
+.\.venv\Scripts\python.exe .\point_cloud_info.py D:\lidar\helsinki --output-dir .\output\reports
+.\.venv\Scripts\python.exe .\point_cloud_info.py D:\lidar\helsinki --recursive --format json --output-dir .\output\reports
+```
+
+Inputs can be any number of `.las`/`.laz` files and folders. For each
+folder, every `.las` and `.laz` file in it is read, in any letter case and
+in name order; other files are ignored. Add `-r`/`--recursive` to include
+subfolders.
+
+Without an input path, txt and json use the first file in `data\laz\`,
+and geojson uses every file in it. The `data\` folder is ignored by Git,
+so place your own tiles there.
+
+Text and JSON give one report per file, `<file name>_info.txt` or
+`_info.json`, in `output\` or the folder given with `--output-dir`. When a
+recursive search finds the same file name in more than one subfolder, the
+reports mirror the subfolder layout so none are overwritten. `--output`
+names the report file instead, but only for a single input file.
+
+A file that cannot be read, such as a damaged LAZ, does not stop the run, and
+the remaining files are still processed. Text and JSON reports skip it. The
+GeoJSON export keeps it as a feature marked `FAILED` (see below). The script
+then lists the files it could not read and exits with status 1, so scripted
+runs can detect them.
+
+`--format` is `txt` (the default), `json`, or `geojson`. If `--format` is
+omitted, an `--output` path ending in `.json` or `.geojson` selects that
+format.
+
+The JSON report contains the same data as the text report. It uses schema
+version 1, identified by `"schema": "terrio-testing/point-cloud-info"` and
+`"schema_version": 1`. Its top-level keys are `file`, `header`, `axes`,
+`wgs84_bounds`, `crs`, `vlrs`, `evlrs`, `dimensions`,
+`classification_counts`, `return_counts`, and `consistency_checks`. The
+`axes` object contains the scale, offset, decimals, minimum, maximum, and
+span for each of `x`, `y`, and `z`. Values missing from the file are
+`null`, and consistency checks are objects with `check`, `status`, and
+`message` fields.
+
+#### GeoJSON tile index for QGIS
+
+The GeoJSON export creates a tile index layer with one rectangle for each
+LAS/LAZ file, all in a single file. Each rectangle covers the file's header
+extent. It takes the same file and folder inputs and `--recursive` option:
+
+```powershell
+.\.venv\Scripts\python.exe .\point_cloud_info.py --format geojson --crs EPSG:3879
+.\.venv\Scripts\python.exe .\point_cloud_info.py D:\lidar\helsinki --recursive --output .\output\helsinki_tiles.geojson --crs EPSG:3879
+```
+
+The default output is `output\<input name>_info.geojson` for one file, or
+`output\point_cloud_tiles.geojson` for several. Each feature's `id` is the
+file name. If file names repeat across subfolders, it is the path relative
+to the shared folder instead.
+
+Files that cannot be read are kept in the layer. Their `read_status` is
+`FAILED`, and `read_error` holds the error message. Readable files have
+`read_status` `OK`. A failed file keeps as much information as can be read:
+
+- If the header and CRS are readable, for example in a LAZ that ends too
+  early, the tile still gets its rectangle and its header attributes. Its
+  statistics, class counts, return counts, and checks are null.
+- If the file has no CRS and `--crs` is not given, it keeps its header
+  attributes but has a null geometry.
+- If the header cannot be read at all, only the file name, path, size,
+  `read_status`, and `read_error` are filled, with a null geometry.
+
+QGIS shows features with a null geometry in the attribute table only.
+Filter with `"read_status" = 'FAILED'` to list every failed file.
+
+Every value is a flat attribute, so you can style, filter, and label the
+layer directly in QGIS:
+
+| Attributes | Contents |
+| --- | --- |
+| `read_status`, `read_error` | `OK`, or `FAILED` with the reason the file could not be read |
+| `file_name`, `file_path`, `las_version`, `point_data_format`, `point_count`, `generating_software`, `creation_date`, `guid`, … | File details and all LAS header fields |
+| `x_scale`, `x_offset`, `x_min`, `x_max`, `x_span` (and the same for `y_`, `z_`) | Scale factors, offsets, and the header extent in the cloud's own CRS |
+| `area`, `point_density` | Footprint area and points per square unit of the cloud's own CRS (m² for EPSG:3879) |
+| `crs`, `crs_source`, `crs_epsg`, `crs_name`, `crs_wkt`, `vertical_crs_*` | The CRS as a value, such as `EPSG:3879`, and whether it came from the file or `--crs` |
+| `return_<n>_header_count`, `return_<n>_point_count` | Return counts from the header and from the points |
+| `dim_<name>_min`, `dim_<name>_max`, `dim_<name>_mean` | Statistics for each dimension, such as `dim_intensity_mean` and `dim_z_max` |
+| `class_<code>_count`, `class_<code>_percent`, `classification_names` | Point counts and percentages for each class |
+| `check_status`, `check_issue_count`, `check_issues` | The worst consistency check status, and the problems found |
+| `map_sheet` | The Helsinki 0.5 km map sheet, such as `672494a`, that the tile centre is on (EPSG:3879 tiles only) |
+| `finding_level`, `finding_count`, `findings` | The worst summary finding (`ERROR`, `WARNING`, `NOTICE`, or `OK`), the number of findings, and the findings as `LEVEL: message` separated by ` \| ` |
+| `dimensions`, `vlrs`, `vlr_count`, `evlr_count` | The dimension list and the variable length records |
+
+All features have the same attributes. If a tile has no points of a class or
+return number, its count is 0. Other values the tile lacks are null.
+
+The export is standard RFC 7946 GeoJSON. Each footprint is reprojected from
+its point cloud's CRS to WGS84 longitude/latitude, with eight segments per
+edge so it stays accurate. It has no `crs` member, and feature and
+collection `bbox` values are in WGS84. Each cloud's own CRS is kept in the
+`crs` attribute, and its source-CRS extent in `x_min` … `y_max`. Tiles in
+different CRSs can therefore share one layer.
+
+Reprojection needs a CRS for every file. Use `--crs` for files that do not
+define one, such as the Helsinki tiles in `data\laz\`; the attribute
+`crs_source` is then `assumed`. Without `--crs`, files that have no CRS
+are marked `FAILED` without reading their points, so a large run fails fast.
+
+QGIS 4.2 loads the export of the 12 tiles in `data\laz\` as EPSG:4326
+without asking for a CRS. It reads numeric attributes as integer or real
+fields and `creation_date` as a date. QGIS reprojects the layer on the
+fly, so it lines up with EPSG:3879 data in the project.
+
+The script reads all points of each file, one file at a time, which takes
+about 10 seconds for each 20-million-point tile.
+
+The report lists the following:
+
+- File details and the LAS header, including version, point format, record
+  length, software, and creation date.
+- The per-axis **scale factors and offsets** stored in the LAS header.
+  terrio exposes these as `open_points(path).header["scale"]` and
+  `["offset"]`. Coordinates returned by terrio already have them applied.
+- The header extent, CRS, VLRs/EVLRs, and every dimension with its type,
+  minimum, maximum, and mean.
+- Classification counts with ASPRS LAS 1.4 class names, and return counts
+  from both the header and the points.
+- Consistency checks comparing the header with the points.
+
+The 12 Helsinki tiles in `data\laz\` are LAS 1.2 files without a CRS,
+with 7 to 17 million points each. Their headers have only five
+points-by-return slots. In four tiles, a few points have return number 6
+or 7, and one tile has a point with return number 0, so those tiles report
+a mismatch.
+
+#### Summary report of all point clouds
+
+With more than one input file, the script also writes a summary of all
+files, including the ones that failed, and points out possible errors:
+
+- For GeoJSON: `<GeoJSON name>_summary.txt` next to the GeoJSON.
+- For txt and json: `point_cloud_summary.txt` or `.json` in the output folder.
+
+`--summary PATH` sets the path, also for a single file. A `.json` path gives
+JSON (`"schema": "terrio-testing/point-cloud-summary"`, version 1),
+anything else text. The summary has the totals, the parameters the files
+share or differ in, statistics across files, the tile grid, and the
+findings for the dataset and for each file. The GeoJSON features carry the
+same findings in `finding_level`, `finding_count`, and `findings`.
+
+Each file gets the worst level of its findings, or `OK`. A finding that all
+readable files share, such as a missing CRS, is reported once for the
+dataset instead of for every file.
+
+| Level | Finding | When |
+| --- | --- | --- |
+| ERROR | `read_failed`, `empty`, `duplicate` | The file cannot be read, has no points, or has the same extent and point count as another file |
+| WARNING | `crs_missing`, consistency checks (for example `points_by_return`), `no_ground` | Problems within the file |
+| WARNING | `different_<parameter>` | LAS version, point format, scale, CRS, vertical CRS, or dimensions differ from most files (`mixed_<parameter>` for the dataset) |
+| WARNING | `tile_size`, `off_grid`, `overlap`, `map_sheet`, `density_low` | Larger than the common tile size, not aligned to the tile grid, overlapping another tile by at least 1 %, named after a different Helsinki map sheet than its extent, or under half the median density |
+| NOTICE | `unclassified`, `not_classified`, `creation_date`, `different_generating_software` | At least 25 % of the points in class 0/1, no classification, no creation date, or a different generating software |
+| NOTICE | `partial_tile`, `density_high`, `height_z_min`, `height_z_max`, `grid_gaps` | Smaller than the tile size, over twice the median density, lowest or highest point far from the other files, or missing tiles inside the grid (dataset) |
+
+For the 12 tiles in `data\laz\`, the summary reports the missing CRS for
+the dataset, `points_by_return` warnings for four tiles, and a high share of
+unclassified points in two.
+
+#### Styled QGIS project
+
+`make_qgis_project.py` turns the GeoJSON and its summary into a ready QGIS
+project. Run it with the Python that comes with QGIS:
+
+```powershell
+.\.venv\Scripts\python.exe .\point_cloud_info.py .\data\laz --format geojson --crs EPSG:3879 --output .\output\helsinki_tiles.geojson
+& "C:\Program Files\QGIS 4.2.2\bin\python-qgis.bat" .\make_qgis_project.py .\output\helsinki_tiles.geojson --preview
+```
+
+It writes `output\helsinki_tiles.qgz` next to the GeoJSON. The project
+uses relative paths, so keep the two together. The project contains:
+
+- **Tiles by finding level**: red hatched for errors, orange for warnings,
+  yellow for notices, and green for OK, labelled with the tile name and
+  number of findings. Map tips show the findings.
+- **Tile parameters (one at a time)**: point density, point count, ground,
+  building, high vegetation, and unclassified shares, highest and lowest
+  point, LAS format and scale, CRS, creation date, and software.
+- **Helsinki open data**: the grey guide map (WMS) and the 0.5 km map sheet
+  grid (WFS). Map sheets inside the tile area without a file are hatched
+  purple and labelled "no file".
+- A map theme for the findings and for each parameter.
+- Two A3 print layouts: **Findings overview**, with the map, legend,
+  dataset findings, and a table of files with findings, and **Tile
+  parameters**, with one small map for each of eight parameters.
+
+`--preview` also exports both layouts as PNG images. `--summary` selects
+another summary file, `--title` sets the map title, `--output` sets the
+project path, and `--no-helsinki` leaves out the Helsinki layers, for
+example offline or outside Helsinki. The background layers are City of
+Helsinki open data,
+[Opaskartta_Helsinki_harmaa](https://kartta.hel.fi/paikkatietohakemisto/metadata/?id=41)
+and [Karttalehtijako_05x05_km](https://kartta.hel.fi/paikkatietohakemisto/metadata/?id=194),
+licensed CC BY 4.0.
+
 ### WFS compatibility notes
 
 These observations were made with terrio 0.7.0 and have not necessarily
