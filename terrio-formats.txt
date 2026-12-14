@@ -35,6 +35,7 @@ GeoJSONSeq       vector     rw    GeoJSON text sequences              geojsonl, 
 TopoJSON         vector     rw    TopoJSON                            topojson
 CityJSON         vector     rw    CityJSON 3D city models             city.json, cityjson
 CityGML          vector     rw    CityGML 3D city models              citygml
+INTERLIS         vector     r-    INTERLIS 2 transfer files (XTF)     xtf
 ESRIJSON         vector     r-    ESRIJSON                            json
 GPKG             vector     rw    GeoPackage                          gpkg
 Parquet          vector     rw    GeoParquet                          parquet, geoparquet

@@ -1,8 +1,8 @@
 # Terrio Helsinki testing
 
 This workspace uses [terrio](https://github.com/opengeos/terrio) from its
-`main` branch, pinned in `requirements.txt` to commit `00d3339439b1`
-(version 0.9.0), in a local Python virtual environment. The examples use
+`main` branch, pinned in `requirements.txt` to commit `b5aa282b7a30`
+(version 0.13.1), in a local Python virtual environment. The examples use
 Helsinki's public WMS, WMTS, WFS, and WCS services and need an internet
 connection.
 

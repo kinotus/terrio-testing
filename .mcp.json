@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "terrio": {
+      "command": ".\\.venv\\Scripts\\terrio.exe",
+      "args": ["mcp"],
+      "tools": ["*"]
+    }
+  }
+}

@@ -1,1 +1,1 @@
-terrio @ git+https://github.com/opengeos/terrio.git@00d3339439b1e2f240db04ed23b3d1132d228c43#subdirectory=python
+terrio @ git+https://github.com/opengeos/terrio.git@b5aa282b7a307bd106a587ef623785dda0fe2b14#subdirectory=python
